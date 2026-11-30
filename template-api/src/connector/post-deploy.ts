@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { reportFailure } from './script-failure';
 import { createApiRoot } from '../client/create.client';
 import { normaliseServiceUrl, saveServiceUrl } from './service-url';
 
@@ -10,9 +11,7 @@ async function run(): Promise<void> {
       'Template API address saved for the Merchant Center.\n'
     );
   } catch (error) {
-    // Print only the message: error objects can carry request details.
-    process.stderr.write(`Post-deploy failed: ${(error as Error).message}\n`);
-    process.exitCode = 1;
+    reportFailure('Post-deploy', error);
   }
 }
 
