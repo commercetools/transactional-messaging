@@ -1,12 +1,13 @@
 import {
-  buildTemplateInput,
+  buildTemplateValue,
   emptyFormValues,
   hasFormErrors,
-  mappedTemplateIds,
+  mappedTemplateKeys,
   NAME_MAX_LENGTH,
   validateTemplateForm,
   type TemplateFormValues,
 } from './template-helpers';
+import { parseNotificationTemplate } from '../../shared/templates/notification-template';
 
 const email: TemplateFormValues & { channel: 'email' | 'sms' } = {
   name: 'Order confirmation',
@@ -120,40 +121,54 @@ describe('parts in validateTemplateForm', () => {
   });
 });
 
-describe('buildTemplateInput', () => {
-  it('sends compiled HTML for email', () => {
-    expect(buildTemplateInput({ ...email, name: ' A ' }, '<html/>')).toEqual({
+describe('buildTemplateValue', () => {
+  it('stores the subject, the MJML and the compiled HTML for email', () => {
+    expect(buildTemplateValue({ ...email, name: ' A ' }, '<html/>')).toEqual({
+      schemaVersion: 1,
       channel: 'email',
       name: 'A',
+      notification: 'order-confirmation',
       subject: 'Order {{orderNumber}}',
+      mjml: '<mjml></mjml>',
       html: '<html/>',
-      text: '',
     });
   });
 
-  it('sends the text for SMS', () => {
+  it('stores the text for SMS, and the connector parser accepts both', () => {
+    const sms = buildTemplateValue(
+      { ...email, channel: 'sms', content: 'Hi' },
+      ''
+    );
+    expect(sms).toEqual({
+      schemaVersion: 1,
+      channel: 'sms',
+      name: 'Order confirmation',
+      notification: 'order-confirmation',
+      text: 'Hi',
+    });
+    expect(parseNotificationTemplate(sms)).toEqual(sms);
     expect(
-      buildTemplateInput({ ...email, channel: 'sms', content: 'Hi' }, '')
-    ).toMatchObject({ channel: 'sms', text: 'Hi', html: '', subject: '' });
+      parseNotificationTemplate(buildTemplateValue(email, '<html/>'))
+    ).toBeDefined();
   });
 });
 
-describe('mappedTemplateIds', () => {
-  it('collects the SendGrid IDs of valid mappings and ignores invalid objects', () => {
-    const id = `d-${'a'.repeat(32)}`;
-    const ids = mappedTemplateIds([
+describe('mappedTemplateKeys', () => {
+  it('collects the template keys of valid mappings and ignores invalid objects', () => {
+    const key = 'template-1';
+    const keys = mappedTemplateKeys([
       {
         value: {
-          schemaVersion: 2,
+          schemaVersion: 3,
           notification: 'order-confirmation',
           channel: 'email',
           enabled: true,
-          templateId: id,
+          templateKey: key,
         },
       },
       { value: { nonsense: true } },
       { value: undefined },
     ]);
-    expect([...ids]).toEqual([id]);
+    expect([...keys]).toEqual([key]);
   });
 });

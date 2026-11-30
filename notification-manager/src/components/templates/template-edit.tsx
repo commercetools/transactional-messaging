@@ -1,16 +1,10 @@
-import { type FC, useCallback } from 'react';
+import { type FC } from 'react';
 import { useIntl } from 'react-intl';
 import { useParams } from 'react-router';
 import { useIsAuthorized } from '@commercetools-frontend/permissions';
 import { Alert, LoadingSpinner, Stack } from '@commercetools/nimbus';
-import type { TemplateApi } from '../../api/template-api';
-import { PERMISSIONS, TEMPLATE_SOURCES_CONTAINER } from '../../constants';
-import { getErrorMessage } from '../../helpers';
-import { useCustomObjectFetcher } from '../../hooks/use-custom-object-connector/use-custom-object-connector';
-import { useAsync } from '../../hooks/use-template-api/use-async';
-import { useLocalizations } from '../../hooks/use-template-api/use-localizations';
-import { defaultContent } from '../../templates/defaults';
-import { parseTemplateSource } from '../../templates/template-source';
+import { PERMISSIONS } from '../../constants';
+import { useLocalizations } from '../../hooks/use-localizations';
 import messages from './messages';
 import TemplateForm from './template-form';
 import type { TemplateFormValues } from './template-helpers';
@@ -18,68 +12,45 @@ import type { TemplateLibrary } from './use-part-save';
 import { useTemplateSave } from './use-template-save';
 
 type Props = {
-  api: TemplateApi;
   library: TemplateLibrary;
+  loading: boolean;
   onClose: () => void;
 };
 
-const TemplateEdit: FC<Props> = ({ api, library, onClose }) => {
+const TemplateEdit: FC<Props> = ({ library, loading, onClose }) => {
   const intl = useIntl();
-  const { id } = useParams<{ id: string }>();
+  const { key } = useParams<{ key: string }>();
   const canManage = useIsAuthorized({
     demandedPermissions: [PERMISSIONS.Manage],
   });
   const { localizations, loading: localizationsLoading } = useLocalizations();
-  const load = useCallback(() => api.get(id), [api, id]);
-  const [template] = useAsync(load);
-  const source = useCustomObjectFetcher({
-    container: TEMPLATE_SOURCES_CONTAINER,
-    key: id,
-  });
-  const save = useTemplateSave(api, onClose);
+  const save = useTemplateSave(onClose);
 
-  if (template.status === 'error') {
-    return (
-      <Alert.Root colorPalette="critical">
-        <Alert.Description>
-          {intl.formatMessage(messages.loadError, {
-            message: template.error.message,
-          })}
-        </Alert.Description>
-      </Alert.Root>
-    );
-  }
-  if (source.error) {
-    return (
-      <Alert.Root colorPalette="critical">
-        <Alert.Description>{getErrorMessage(source.error)}</Alert.Description>
-      </Alert.Root>
-    );
-  }
-  if (template.status === 'loading' || source.loading || localizationsLoading) {
+  if (loading || localizationsLoading) {
     return (
       <Stack alignItems="center">
         <LoadingSpinner />
       </Stack>
     );
   }
+  const stored = library.templates.find((candidate) => candidate.key === key);
+  if (!stored) {
+    return (
+      <Alert.Root colorPalette="critical">
+        <Alert.Description>
+          {intl.formatMessage(messages.templateNotFound)}
+        </Alert.Description>
+      </Alert.Root>
+    );
+  }
 
-  const detail = template.data;
-  const stored = parseTemplateSource(source.customObject?.value);
-  // A source for the other channel would be stale (the channel cannot change), so treat it as missing.
-  const editable =
-    stored && stored.channel === detail.channel ? stored : undefined;
-
+  const { template } = stored;
   const initialValues: TemplateFormValues = {
-    name: detail.name,
-    channel: detail.channel,
-    notification: editable?.notification ?? '',
-    subject: detail.subject,
-    content: editable
-      ? detail.channel === 'email'
-        ? editable.mjml ?? defaultContent(editable.notification, 'email')
-        : detail.text
-      : '',
+    name: template.name,
+    channel: template.channel,
+    notification: template.notification,
+    subject: template.channel === 'email' ? template.subject : '',
+    content: template.channel === 'email' ? template.mjml : template.text,
   };
 
   return (
@@ -90,12 +61,7 @@ const TemplateEdit: FC<Props> = ({ api, library, onClose }) => {
       localizations={localizations}
       canManage={canManage}
       parts={library.parts}
-      external={
-        editable
-          ? undefined
-          : { subject: detail.subject, html: detail.html, text: detail.text }
-      }
-      onSubmit={(values, html) => save(id, values, html)}
+      onSubmit={(values, html) => save(stored.key, values, html)}
       onClose={onClose}
     />
   );

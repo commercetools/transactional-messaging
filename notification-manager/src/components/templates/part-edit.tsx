@@ -3,29 +3,31 @@ import { useIntl } from 'react-intl';
 import { useParams } from 'react-router';
 import { useIsAuthorized } from '@commercetools-frontend/permissions';
 import { Alert, LoadingSpinner, Stack } from '@commercetools/nimbus';
-import type { TemplateApi } from '../../api/template-api';
 import { PERMISSIONS } from '../../constants';
-import { useLocalizations } from '../../hooks/use-template-api/use-localizations';
+import { useLocalizations } from '../../hooks/use-localizations';
 import { templatesUsingPart } from '../../templates/parts';
 import messages from './messages';
 import TemplateForm from './template-form';
-import { usePartSave, type TemplateLibrary } from './use-part-save';
+import {
+  emailSources,
+  usePartSave,
+  type TemplateLibrary,
+} from './use-part-save';
 
 type Props = {
-  api: TemplateApi;
   library: TemplateLibrary;
   loading: boolean;
   onClose: () => void;
 };
 
-const PartEdit: FC<Props> = ({ api, library, loading, onClose }) => {
+const PartEdit: FC<Props> = ({ library, loading, onClose }) => {
   const intl = useIntl();
   const { key } = useParams<{ key: string }>();
   const canManage = useIsAuthorized({
     demandedPermissions: [PERMISSIONS.Manage],
   });
   const { localizations, loading: localizationsLoading } = useLocalizations();
-  const save = usePartSave(api, library, onClose);
+  const save = usePartSave(library, onClose);
 
   if (loading || localizationsLoading) {
     return (
@@ -48,7 +50,7 @@ const PartEdit: FC<Props> = ({ api, library, loading, onClose }) => {
   const usage = templatesUsingPart(
     part.key,
     library.parts,
-    [...library.mjmlById].map(([id, mjml]) => ({ id, mjml }))
+    emailSources(library.templates)
   ).length;
 
   return (

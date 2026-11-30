@@ -68,16 +68,12 @@ import {
   type TemplateKind,
 } from './template-helpers';
 
-/** A template written in SendGrid's own editor: shown as it is, never edited here. */
-export type ExternalTemplate = { subject: string; html: string; text: string };
-
 type Props = {
   mode: 'create' | 'edit';
   title: string;
   initialValues: TemplateFormValues;
   localizations?: Localizations;
   canManage: boolean;
-  external?: ExternalTemplate;
   /** Every part, for the part picker and to resolve includes. */
   parts: ReadonlyArray<TemplatePart>;
   /** Set when an existing part is edited. */
@@ -98,7 +94,6 @@ const TemplateForm: FC<Props> = ({
   initialValues,
   localizations,
   canManage,
-  external,
   parts,
   partKey,
   usageCount = 0,
@@ -119,7 +114,7 @@ const TemplateForm: FC<Props> = ({
   );
   const pendingCursor = useRef<number | undefined>(undefined);
 
-  const readOnly = !canManage || Boolean(external);
+  const readOnly = !canManage;
   const isEdit = mode === 'edit';
   // The part being edited is left out, so including it in itself is reported as a loop.
   const available = useMemo(
@@ -298,23 +293,6 @@ const TemplateForm: FC<Props> = ({
       : undefined;
 
   const renderPreviewBody = () => {
-    if (external) {
-      return external.html ? (
-        <iframe
-          title={intl.formatMessage(messages.previewLabel)}
-          sandbox=""
-          srcDoc={external.html}
-          style={{
-            width: '100%',
-            height: '100%',
-            border: 0,
-            background: '#fff',
-          }}
-        />
-      ) : (
-        <Text whiteSpace="pre-wrap">{external.text}</Text>
-      );
-    }
     if (!notification) {
       return (
         <Text>{intl.formatMessage(messages.previewNeedsNotification)}</Text>
@@ -366,13 +344,6 @@ const TemplateForm: FC<Props> = ({
                   {intl.formatMessage(messages.partUsageNotice, {
                     count: usageCount,
                   })}
-                </Alert.Description>
-              </Alert.Root>
-            )}
-            {external && (
-              <Alert.Root colorPalette="info">
-                <Alert.Description>
-                  {intl.formatMessage(messages.externalNotice)}
                 </Alert.Description>
               </Alert.Root>
             )}
@@ -467,7 +438,7 @@ const TemplateForm: FC<Props> = ({
               </Box>
             </Stack>
 
-            {values.channel !== 'sms' && !external && (
+            {values.channel !== 'sms' && (
               <TextInputField
                 label={intl.formatMessage(messages.subjectLabel)}
                 value={values.subject}
@@ -513,14 +484,14 @@ const TemplateForm: FC<Props> = ({
                           : messages.editorLabelEmail
                       )}
                     </Text>
-                    {includePath && !external && (
+                    {includePath && (
                       <Text fontSize="sm" color="neutral.11">
                         {intl.formatMessage(messages.partIncludeHint, {
                           tag: includeTag(includePath),
                         })}
                       </Text>
                     )}
-                    {!external && (
+                    {
                       <Stack direction="row" gap="300" flexWrap="wrap">
                         <Box flex="1" minWidth="200px">
                           <ComboBox.Root
@@ -598,8 +569,8 @@ const TemplateForm: FC<Props> = ({
                           </Box>
                         )}
                       </Stack>
-                    )}
-                    {!external && (
+                    }
+                    {
                       <MultilineTextInput
                         ref={editorRef}
                         aria-label={intl.formatMessage(
@@ -631,13 +602,13 @@ const TemplateForm: FC<Props> = ({
                           }
                         }}
                       />
-                    )}
+                    }
                     {errors.content && formik.touched.content && (
                       <Text color="critical.11" fontSize="sm">
                         {errorText(errors.content)}
                       </Text>
                     )}
-                    {values.channel === 'sms' && !external && (
+                    {values.channel === 'sms' && (
                       <Text
                         fontSize="sm"
                         color={
@@ -667,10 +638,10 @@ const TemplateForm: FC<Props> = ({
                     <Text fontWeight="bold">
                       {intl.formatMessage(messages.previewLabel)}
                     </Text>
-                    {(subjectPreview ?? external?.subject) && (
+                    {subjectPreview && (
                       <Text fontSize="sm">
                         {intl.formatMessage(messages.previewSubject, {
-                          subject: subjectPreview ?? external?.subject ?? '',
+                          subject: subjectPreview,
                         })}
                       </Text>
                     )}
@@ -719,7 +690,7 @@ const TemplateForm: FC<Props> = ({
         <Button slot="close" variant="outline">
           {intl.formatMessage(messages.cancel)}
         </Button>
-        {canManage && !external && (
+        {canManage && (
           <Button
             type="submit"
             form="template-form"

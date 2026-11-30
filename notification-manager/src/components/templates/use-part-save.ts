@@ -4,8 +4,11 @@ import {
   DOMAINS,
   NOTIFICATION_KINDS_SIDE,
 } from '@commercetools-frontend/constants';
-import type { TemplateApi } from '../../api/template-api';
 import { TEMPLATE_PARTS_CONTAINER } from '../../constants';
+import {
+  useTemplateWriter,
+  type StoredTemplate,
+} from '../../hooks/use-templates';
 import { useCustomObjectUpdater } from '../../hooks/use-custom-object-connector/use-custom-object-connector';
 import type { NotificationKey } from '../../shared/notifications/keys';
 import {
@@ -22,23 +25,27 @@ import type { TemplateFormValues } from './template-helpers';
 /** What the templates page knows about every template and part, for resolving includes. */
 export type TemplateLibrary = {
   parts: TemplatePart[];
-  /** Stored MJML of each email template written here, by SendGrid ID. */
-  mjmlById: ReadonlyMap<string, string | undefined>;
-  nameById: ReadonlyMap<string, string>;
+  templates: StoredTemplate[];
 };
 
+/** The MJML of every email template, for finding the ones that include a part. */
+export const emailSources = (
+  templates: ReadonlyArray<StoredTemplate>
+): Array<{ id: string; mjml?: string }> =>
+  templates.map(({ key, template }) => ({
+    id: key,
+    mjml: template.channel === 'email' ? template.mjml : undefined,
+  }));
+
 /**
- * Saves a part as a Custom Object, then saves again, in SendGrid, every template that uses it, because
- * SendGrid only has the compiled HTML with the old part copied in.
+ * Saves a part as a Custom Object, then saves again every template that uses it, because templates store
+ * the compiled HTML with the old part copied in.
  */
-export const usePartSave = (
-  api: TemplateApi,
-  library: TemplateLibrary,
-  onSaved: () => void
-) => {
+export const usePartSave = (library: TemplateLibrary, onSaved: () => void) => {
   const intl = useIntl();
   const showNotification = useShowNotification();
   const updater = useCustomObjectUpdater();
+  const writer = useTemplateWriter();
 
   const notify = (kind: 'success' | 'error', text: string) =>
     showNotification({
@@ -94,21 +101,24 @@ export const usePartSave = (
       ...library.parts.filter((existing) => existing.key !== part.key),
       part,
     ];
-    const ids = templatesUsingPart(
+    const keys = templatesUsingPart(
       part.key,
       parts,
-      [...library.mjmlById].map(([id, mjml]) => ({ id, mjml }))
+      emailSources(library.templates)
     );
     const result =
-      ids.length > 0
+      keys.length > 0
         ? await republishTemplates({
-            ids,
-            mjmlById: library.mjmlById,
+            keys,
+            templates: library.templates,
             parts,
-            api,
+            save: writer.save,
             compile: await loadMjml(),
           })
         : { updated: [], failed: [] };
+    const nameOf = (key: string) =>
+      library.templates.find((stored) => stored.key === key)?.template.name ??
+      key;
 
     if (result.failed.length > 0) {
       notify(
@@ -116,10 +126,7 @@ export const usePartSave = (
         intl.formatMessage(messages.partRepublishError, {
           count: result.failed.length,
           details: result.failed
-            .map(
-              ({ id, message }) =>
-                `${library.nameById.get(id) ?? id}: ${message}`
-            )
+            .map(({ key, message }) => `${nameOf(key)}: ${message}`)
             .join('; '),
         })
       );

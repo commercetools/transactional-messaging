@@ -12,8 +12,7 @@ const statusOf = (error: unknown): string => {
 };
 
 /**
- * Checks the SendGrid key and that it holds the scopes the enabled channels need (mail.send for email,
- * templates.read for SMS texts). It calls the same regional API as sending does, so a key that does not
+ * Checks the SendGrid key and that it holds the mail.send permission. It calls the same regional API as sending does, so a key that does not
  * belong to the configured data residency fails here instead of at the first send.
  * Error messages name the status and the residency, never the key.
  */
@@ -60,13 +59,45 @@ export const validateTwilioCredentials = async (sms: SmsConfiguration): Promise<
   }
 };
 
+const RESEND_API_URL = 'https://api.resend.com';
+
+/**
+ * Checks a Resend key. A full-access key may list domains, so the sender address's domain must be verified.
+ * A sending-only key answers 401 `restricted_api_key` to any read: the key is real, but the domain cannot be
+ * checked, so that is accepted. Error messages never contain the key.
+ */
+export const validateResendCredentials = async (
+  apiKey: string,
+  senderEmail: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<void> => {
+  let response: Response;
+  try {
+    response = await fetchImpl(`${RESEND_API_URL}/domains`, { headers: { Authorization: `Bearer ${apiKey}` } });
+  } catch (error) {
+    throw new Error('Resend credential check failed (no response)', { cause: error });
+  }
+  const body = (await response.json().catch(() => undefined)) as
+    | { name?: unknown; data?: Array<{ name?: unknown; status?: unknown }> }
+    | undefined;
+  if (response.status === 401 && body?.name === 'restricted_api_key') return;
+  if (!response.ok) throw new Error(`Resend credential check failed (HTTP ${response.status})`);
+
+  const domain = senderEmail.split('@')[1]?.toLowerCase();
+  const match = (body?.data ?? []).find((entry) => String(entry.name).toLowerCase() === domain);
+  if (!match) throw new Error(`The SENDER_EMAIL_ADDRESS domain ${domain} is not added in Resend`);
+  if (match.status !== 'verified') {
+    throw new Error(`The SENDER_EMAIL_ADDRESS domain ${domain} is not verified in Resend (status ${String(match.status)})`);
+  }
+};
+
 /** Validates only the channels that are configured. Fails the deployment rather than deploy a connector that cannot send. */
 export const validateProviders = async (channels: ChannelConfiguration): Promise<void> => {
-  const sendGridKey = channels.email?.apiKey ?? channels.sms?.templates.apiKey;
-  if (sendGridKey) {
-    const scopes = [...(channels.email ? ['mail.send'] : []), ...(channels.sms ? ['templates.read'] : [])];
-    const residency = channels.email?.dataResidency ?? channels.sms?.templates.dataResidency ?? 'global';
-    await validateSendGridCredentials(sendGridKey, scopes, residency);
+  const email = channels.email;
+  if (email?.provider === 'resend') {
+    await validateResendCredentials(email.apiKey, email.from);
+  } else if (email) {
+    await validateSendGridCredentials(email.apiKey, ['mail.send'], email.dataResidency);
   }
   if (channels.sms) await validateTwilioCredentials(channels.sms);
 };

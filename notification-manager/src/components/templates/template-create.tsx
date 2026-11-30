@@ -1,29 +1,24 @@
 import { type FC } from 'react';
 import { useIntl } from 'react-intl';
 import { useIsAuthorized } from '@commercetools-frontend/permissions';
-import type { TemplateApi } from '../../api/template-api';
 import { PERMISSIONS } from '../../constants';
-import { useLocalizations } from '../../hooks/use-template-api/use-localizations';
+import { useLocalizations } from '../../hooks/use-localizations';
 import messages from './messages';
 import TemplateForm from './template-form';
 import { emptyFormValues } from './template-helpers';
 import { usePartSave, type TemplateLibrary } from './use-part-save';
 import { useTemplateSave } from './use-template-save';
 
-type Props = {
-  api: TemplateApi;
-  library: TemplateLibrary;
-  onClose: () => void;
-};
+type Props = { library: TemplateLibrary; onClose: () => void };
 
-const TemplateCreate: FC<Props> = ({ api, library, onClose }) => {
+const TemplateCreate: FC<Props> = ({ library, onClose }) => {
   const intl = useIntl();
   const canManage = useIsAuthorized({
     demandedPermissions: [PERMISSIONS.Manage],
   });
   const { localizations } = useLocalizations();
-  const save = useTemplateSave(api, onClose);
-  const savePart = usePartSave(api, library, onClose);
+  const save = useTemplateSave(onClose);
+  const savePart = usePartSave(library, onClose);
 
   return (
     <TemplateForm

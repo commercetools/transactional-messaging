@@ -9,7 +9,7 @@ export default defineMessages({
   subTitle: {
     id: 'Templates.subTitle',
     defaultMessage:
-      'Write the emails and SMS that notifications send. Templates live in SendGrid; map them to notifications under Mappings.',
+      'Write the emails and SMS that notifications send, and reusable parts. Templates are stored in this Project; choose which one each notification sends under Mappings.',
     description: 'Subtitle of the templates list',
   },
   addButton: {
@@ -119,6 +119,11 @@ export default defineMessages({
     defaultMessage: 'The part could not be saved. {message}',
     description: 'Notification',
   },
+  templateNotFound: {
+    id: 'Templates.templateNotFound',
+    defaultMessage: 'This template does not exist.',
+    description: 'Shown when a template URL points to nothing',
+  },
   partNotFound: {
     id: 'Templates.partNotFound',
     defaultMessage: 'This part does not exist.',
@@ -129,12 +134,6 @@ export default defineMessages({
     defaultMessage:
       '{count, plural, one {# template uses} other {# templates use}} this part. Saving updates {count, plural, one {it} other {them}} in SendGrid too.',
     description: 'Shown above a part that templates include',
-  },
-  createdInSendGrid: {
-    id: 'Templates.createdInSendGrid',
-    defaultMessage: 'Created in SendGrid',
-    description:
-      'Shown instead of a notification for templates not written here',
   },
   edit: {
     id: 'Templates.edit',
@@ -168,8 +167,7 @@ export default defineMessages({
   },
   deleteBody: {
     id: 'Templates.deleteBody',
-    defaultMessage:
-      '"{name}" will be removed from SendGrid. This cannot be undone.',
+    defaultMessage: '"{name}" will be deleted. This cannot be undone.',
     description: 'Delete dialog text',
   },
   deleteBlocked: {
@@ -198,33 +196,10 @@ export default defineMessages({
     defaultMessage: 'The template could not be saved. {message}',
     description: 'Notification',
   },
-  sourceSaveError: {
-    id: 'Templates.sourceSaveError',
-    defaultMessage:
-      'The template was saved to SendGrid, but its editable source could not be stored. {message}',
-    description: 'Notification',
-  },
-  loadError: {
-    id: 'Templates.loadError',
-    defaultMessage: 'The templates could not be loaded. {message}',
-    description: 'Error message',
-  },
-  serviceMissing: {
-    id: 'Templates.serviceMissing',
-    defaultMessage:
-      'The template service is not registered for this project. Deploy the template-api connector (see its README), then reload.',
-    description: 'Shown when the service URL custom object is missing',
-  },
   readOnlyNotice: {
     id: 'Templates.readOnlyNotice',
     defaultMessage: 'You can view templates but not change them.',
     description: 'Shown to users without the manage permission',
-  },
-  externalNotice: {
-    id: 'Templates.externalNotice',
-    defaultMessage:
-      'This template was created in SendGrid, so its source is not available here. Edit it in SendGrid, or create a new template here.',
-    description: 'Shown for templates without a stored source',
   },
   createTitle: {
     id: 'Templates.createTitle',

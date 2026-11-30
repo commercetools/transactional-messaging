@@ -9,7 +9,9 @@ import { readChannelConfiguration } from '../utils/config.utils';
 async function run(): Promise<void> {
   try {
     const channels = readChannelConfiguration();
-    const enabled = [channels.email && 'email', channels.sms && 'SMS'].filter(Boolean).join(' and ');
+    const enabled = [channels.email && `email (${channels.email.provider})`, channels.sms && 'SMS (Twilio)']
+      .filter(Boolean)
+      .join(' and ');
     process.stdout.write(`Channels configured: ${enabled}.\n`);
     // Fail the deployment when a configured channel cannot authenticate.
     await validateProviders(channels);
