@@ -11,15 +11,19 @@ deployAs:
           description: Locale used when neither the customer nor the order has one (for example en-US). Used to format dates and prices.
           required: true
           default: en-US
+        - key: EMAIL_PROVIDER
+          description: "Email provider: sendgrid (default) or resend. Set the matching API key, SENDGRID_API_KEY or RESEND_API_KEY."
+          required: false
+          default: sendgrid
         - key: SENDER_EMAIL_ADDRESS
-          description: Verified sender address in Twilio SendGrid. Required to enable the email channel.
+          description: Sender address, verified with the email provider (a verified sender in SendGrid, or an address on a verified domain in Resend). Required to enable the email channel.
           required: false
         - key: SENDGRID_DATA_RESIDENCY
-          description: "global (default) or eu, for SendGrid EU regional subusers."
+          description: "SendGrid only: global (default) or eu, for SendGrid EU regional subusers."
           required: false
           default: global
         - key: TWILIO_ACCOUNT_SID
-          description: Twilio Account SID (AC…). Required to enable the SMS channel.
+          description: "Twilio Account SID (AC…). Optional: set it with the other Twilio settings to enable SMS."
           required: false
         - key: TWILIO_MESSAGING_SERVICE_SID
           description: Twilio Messaging Service SID (MG…). Recommended sender for SMS. Either this or TWILIO_FROM_NUMBER is required for SMS.
@@ -32,36 +36,17 @@ deployAs:
           required: false
       securedConfiguration:
         - key: SENDGRID_API_KEY
-          description: Twilio SendGrid API key. Needs mail.send for the email channel and templates.read for the SMS channel, because SMS texts are SendGrid templates. Required to enable email or SMS.
+          description: Twilio SendGrid API key with the Mail Send permission. Used when EMAIL_PROVIDER is sendgrid; leave empty with Resend.
+          required: false
+        - key: RESEND_API_KEY
+          description: Resend API key (re_…). Sending access is enough. Used when EMAIL_PROVIDER is resend.
           required: false
         - key: TWILIO_API_KEY_SID
-          description: Twilio API Key SID (SK…). Required to enable the SMS channel.
+          description: "Twilio API Key SID (SK…). Optional: set it with the other Twilio settings to enable SMS."
           required: false
         - key: TWILIO_API_KEY_SECRET
-          description: Twilio API Key secret. Required to enable the SMS channel.
+          description: "Twilio API Key secret. Optional: set it with the other Twilio settings to enable SMS."
           required: false
-  - name: template-api
-    applicationType: service
-    endpoint: /templateApi
-    scripts:
-      postDeploy: npm install && npm run build && npm run connector:post-deploy
-      preUndeploy: npm install && npm run build && npm run connector:pre-undeploy
-    configuration:
-      standardConfiguration:
-        - key: SENDGRID_DATA_RESIDENCY
-          description: "global (default) or eu, for SendGrid EU regional subusers."
-          required: false
-          default: global
-        - key: ENTRY_POINT_URI_PATH
-          description: Entry point path of the Merchant Center application. Use the same value, because it decides who may edit templates.
-          required: true
-        - key: TEMPLATE_API_PUBLIC_URL
-          description: Optional. Public https URL of this service, used to check the Merchant Center token. Leave empty to use the address Connect assigns.
-          required: false
-      securedConfiguration:
-        - key: SENDGRID_API_KEY
-          description: Twilio SendGrid API key with the Template Engine read and write permissions, used by the Merchant Center Templates page. Use the same SendGrid account as the notification sender.
-          required: true
   - name: notification-manager
     applicationType: merchant-center-custom-application
     configuration:
