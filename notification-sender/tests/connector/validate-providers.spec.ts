@@ -5,12 +5,15 @@ const mockRequest = jest.fn();
 const mockFetchAccount = jest.fn();
 const mockFetchService = jest.fn();
 
+const mockSetDataResidency = jest.fn();
+
 jest.mock('@sendgrid/client', () => ({
   __esModule: true,
-  default: {
+  Client: jest.fn().mockImplementation(() => ({
     setApiKey: jest.fn(),
+    setDataResidency: (...args: unknown[]) => mockSetDataResidency(...args),
     request: (...args: unknown[]) => mockRequest(...args),
-  },
+  })),
 }));
 
 jest.mock('twilio', () => ({
@@ -103,5 +106,21 @@ describe('validateProviders', () => {
     await expect(validateProviders(config({ sms: { ...smsChannel, messagingServiceSid: undefined } }))).rejects.toThrow(
       'Twilio credential check failed (HTTP 401)'
     );
+  });
+
+  it('checks the key against the EU API when the data residency is eu, like sending does', async () => {
+    mockSetDataResidency.mockClear();
+    mockRequest.mockRejectedValueOnce({ code: 401 });
+    await expect(
+      validateProviders(config({ email: { ...emailChannel, dataResidency: 'eu' } }))
+    ).rejects.toThrow('SendGrid credential check failed on the EU API (SENDGRID_DATA_RESIDENCY=eu) (HTTP 401)');
+    expect(mockSetDataResidency).toHaveBeenCalledWith('eu');
+  });
+
+  it('uses the global API by default', async () => {
+    mockSetDataResidency.mockClear();
+    mockRequest.mockResolvedValueOnce([{ statusCode: 200 }, { scopes: ['mail.send'] }]);
+    await validateProviders(config({ email: emailChannel }));
+    expect(mockSetDataResidency).not.toHaveBeenCalled();
   });
 });
