@@ -1,7 +1,7 @@
 {
   "name": "@commercetools-labs/transactional-messaging",
   "version": "1.0.0",
-  "description": "[labs] Send commercetools order and account notifications by email (Twilio SendGrid) and SMS (Twilio), with templates and translations managed in the Merchant Center.",
+  "description": "[labs] Send commercetools order and account notifications by email (SendGrid or Resend) and SMS (Twilio), with templates and translations managed in the Merchant Center.",
   "license": "MIT",
   "private": true,
   "repository": {

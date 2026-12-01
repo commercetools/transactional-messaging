@@ -29,6 +29,8 @@ commercetools Project
 
 Templates live in your Project, not with the email provider, so switching between SendGrid and Resend is a configuration change: the templates, mappings and translations stay as they are.
 
+[FEATURES.md](./FEATURES.md) explains the design in depth: how a message becomes an email and an SMS, how templates are modelled, the trade-offs, and what to change before production.
+
 ### Notifications
 
 Each notification is triggered by the commercetools messages below. Subscriptions deliver these at least once and without ordering.
