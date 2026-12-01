@@ -10,21 +10,34 @@ When it runs, a customer who places an order gets a confirmation email with thei
 
 ## How it works
 
-```
-commercetools Project
- ├─ Subscription "transactional-messaging-subscription" ─► Connect event app: notification-sender
- │                                                            1. decode and validate the message
- │                                                            2. re-fetch the order or customer
- │                                                            3. load the mapping, the template and the translations
- │                                                            4. fill in the template (Handlebars)
- │                                                            ├─► email: SendGrid or Resend
- │                                                            └─► sms:   Twilio Messaging
- ├─ Custom Objects (written by the Merchant Center application)
- │   ├─ notification-templates          email templates (subject, MJML, compiled HTML) and SMS texts
- │   ├─ notification-template-parts     reusable MJML blocks that email templates include
- │   ├─ notification-mappings           one object per notification and channel: which template to send
- │   └─ localizations / transactional-emails   translations used as {{messages.<name>}}
- └─ Merchant Center custom application: notification-manager (Templates, Mappings and Localizations)
+```mermaid
+flowchart LR
+  subgraph project["commercetools Project"]
+    resources["Orders and customers"]
+    subscription["Subscription<br/>transactional-messaging-subscription"]
+    subgraph objects["Custom Objects"]
+      templates["notification-templates<br/>email HTML and MJML, SMS text"]
+      parts["notification-template-parts<br/>reusable MJML blocks"]
+      mappings["notification-mappings<br/>template per notification and channel"]
+      translations["localizations<br/>translated texts"]
+    end
+  end
+
+  manager["Merchant Center app<br/>notification-manager<br/>Templates, Mappings, Localizations"]
+  sender["Connect event app<br/>notification-sender<br/>re-fetch, fill in, send"]
+  sendgrid["SendGrid"]
+  resend["Resend"]
+  twilio["Twilio"]
+  customer(("Customer"))
+
+  resources -- "Messages" --> subscription --> sender
+  manager -- "writes" --> templates & parts & mappings & translations
+  parts -. "copied in on save" .-> templates
+  sender -- "reads" --> mappings & templates & translations
+  sender -- "re-fetches" --> resources
+  sender -- "email, one of" --> sendgrid & resend
+  sender -- "SMS" --> twilio
+  sendgrid & resend & twilio --> customer
 ```
 
 Templates live in your Project, not with the email provider, so switching between SendGrid and Resend is a configuration change: the templates, mappings and translations stay as they are.
