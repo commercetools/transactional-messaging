@@ -1,6 +1,6 @@
 # notification-sender
 
-The Connect event application of transactional-messaging. It receives commercetools messages through a Subscription, and sends an email (through SendGrid or Resend) and an SMS (through Twilio) for each notification the merchant has mapped. It reads the template from the Project and fills in the variables itself. The root [README](../README.md) describes the notifications, configuration and delivery behaviour.
+The Connect event application of transactional-messaging. It receives commercetools messages through a Subscription, and sends an email (through SendGrid or Resend) and an SMS (through Twilio) for each notification the merchant has mapped. It reads the template from the Project and fills in the variables itself. The root [README](../README.md) lists the notifications; [Deployment](../docs/deployment.md) describes the configuration and [Operations](../docs/operations.md) the delivery behaviour and logs.
 
 ## Local development
 

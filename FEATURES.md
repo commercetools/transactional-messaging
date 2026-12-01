@@ -1,6 +1,6 @@
 # How transactional-messaging works
 
-This document explains how the connector is built: what each piece is, which commercetools resources it rests on, the trade-offs it makes, and what to change before you rely on it. It is the companion to the [README](./README.md), which covers installation and configuration.
+This document explains how the connector is built: what each piece is, which commercetools resources it rests on, the trade-offs it makes, and what to change before you rely on it. It is the companion to the [README](./README.md) and the guides it lists, such as [Deployment](./docs/deployment.md) for installation and configuration.
 
 ## What we built
 
